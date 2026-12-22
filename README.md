@@ -1,6 +1,6 @@
 # Hourly Demand Forecasting with an Automated Retraining Pipeline
 
-> **Status: in progress (Week 1 of 8).** Data exploration is done and the baseline model is being built. Sections marked 🚧 are planned and will fill in as the project ships.
+> **Status: in progress (Week 1 of 8).** Data exploration is done, the station-hour table is built, and the train/test split is next. Sections marked 🚧 are planned and will fill in as the project ships.
 
 ## Problem and headline result
 
@@ -15,14 +15,16 @@ Bike-share operators need to know *how many bikes will be taken from each statio
 - **Findings from exploration (see [citi_bike_proj.ipynb](citi_bike_proj.ipynb)):**
   - The "JC" file also contains Hoboken stations. The filename alone is misleading, so I verified by station-ID prefix.
   - Files are keyed on ride *end* time: 20 rides started on Jul 31 and sit in the August file. I dropped them so every day in the dataset is complete.
+  - Nulls: 2 rides have no start station (all four start columns missing together), so I dropped them because the station is part of the target key. About 1,400 rides have partly or fully missing end-station data. I kept them, since the target counts ride starts and end data isn't known at prediction time. After cleaning: 413,955 rides.
   - Demand is highly skewed. The median station has about 3,400 rides over four months, and the busiest has about 18,800 (5.6× the median).
   - There is a clear weekly cycle (Sundays are about 25% lower than weekdays), and November runs about 20% below Aug to Oct. Thanksgiving week is a large outlier, which matters for choosing the test window.
 
 ## Target and method
 
 - **Target:** number of rides starting at a station in a given hour (one row per station-hour, including hours with zero rides).
+- **Target table:** 108 stations × 122 days × 24 hours = 316,224 rows. 53.8% of rows are 0, the mean is 1.31 rides, the median is 0, and the max is 59. Predicting 0 everywhere therefore scores an MAE of 1.31, which is a floor any model must clearly beat.
 - **Features:** hour of day, day of week, station, and the previous hour's count.
-- **Split:** by time (train on earlier weeks, test on a later week). Never random, because random splits leak the future.
+- **Split:** by time. Train on Aug 1 to Nov 16, test on Nov 17 to Nov 23 (a normal week). Never random, because random splits leak the future. I excluded Nov 24 to 30 from this experiment because it contains Thanksgiving, which would make the test results reflect a holiday and not typical usage.
 - **Baseline:** predict the same station and hour from one week earlier. The model has to beat this to count.
 - **Metrics:** MAE (primary) and RMSE.
 
@@ -66,10 +68,12 @@ To be written. It will cover why LightGBM over deep models, batch vs. online ser
 - [x] Loaded and profiled the data: row counts, nulls, date range, station skew
 - [x] Found and handled data issues (Hoboken stations in the JC file, Jul 31 boundary rows)
 - [x] Plotted rides per station and per day
+- [x] Cleaned the data (Jul 31 rows, null start stations) with a row-count assert
+- [x] Built the full station × hour table (316,224 rows, zero-ride hours filled in)
+- [x] Looked at the target distribution
+- [x] Chose and justified the test window (Nov 17 to 23)
 
 ### Next: baseline model (Week 1 to 2)
-- [ ] Build the full station × hour table, with zero-ride hours filled in
-- [ ] Choose and justify the test window
 - [ ] Feature engineering (hour, day of week, station, lag-1h count)
 - [ ] Time-based train/test split
 - [ ] "Same hour last week" baseline
